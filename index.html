@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FitTracker">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<title>FitTracker</title>
+<style>
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f4; --bg3: #eeede8;
+    --text: #1a1a1a; --text2: #6b6b6b; --text3: #9b9b9b;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --info-bg: #e6f1fb; --info-text: #0c447c;
+    --success-bg: #eaf3de; --success-text: #27500a;
+    --warn-bg: #faeeda; --warn-text: #633806;
+    --danger-text: #a32d2d;
+    --blue: #378ADD; --green: #1D9E75; --amber: #EF9F27; --red: #E24B4A;
+    --radius: 8px; --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e; --bg2: #2c2c2e; --bg3: #3a3a3c;
+      --text: #f5f5f5; --text2: #aeaeb2; --text3: #6c6c70;
+      --border: rgba(255,255,255,0.12); --border2: rgba(255,255,255,0.22);
+      --info-bg: #0c447c; --info-text: #b5d4f4;
+      --success-bg: #27500a; --success-text: #c0dd97;
+      --warn-bg: #633806; --warn-text: #fac775;
+      --danger-text: #f09595;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 16px; max-width: 480px; margin: 0 auto; padding-bottom: 80px; }
+  .page { display: none; padding: 1rem; }
+  .page.on { display: block; }
+
+  /* Bottom nav */
+  .bnav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: var(--bg); border-top: 0.5px solid var(--border); display: flex; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+  .bnt { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 4px 6px; font-size: 10px; color: var(--text3); border: none; background: transparent; cursor: pointer; font-family: var(--font); gap: 3px; }
+  .bnt.on { color: var(--text); }
+  .bnt svg { width: 22px; height: 22px; }
+
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 12px; }
+  .badge { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: var(--radius); font-weight: 500; }
+  .bi { background: var(--info-bg); color: var(--info-text); }
+  .bs { background: var(--success-bg); color: var(--success-text); }
+  .bw { background: var(--warn-bg); color: var(--warn-text); }
+  .bp { background: #EEEDFE; color: #3C3489; }
+
+  .btn { display: inline-block; padding: 10px 20px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: transparent; color: var(--text); font-size: 15px; cursor: pointer; font-family: var(--font); transition: opacity 0.15s; }
+  .btn:active { opacity: 0.7; }
+  .btn-p { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+  .btn-full { width: 100%; text-align: center; }
+
+  .pb { height: 6px; background: var(--bg2); border-radius: 3px; overflow: hidden; margin: 8px 0; }
+  .pf { height: 100%; background: var(--text); border-radius: 3px; transition: width 0.3s; }
+
+  .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--border); }
+  .srow:last-child { border-bottom: none; }
+  .chk { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--border2); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+  .chk.ok { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+  .sg { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 1rem; }
+  .sc { background: var(--bg2); border-radius: var(--radius); padding: .75rem 1rem; }
+  .sl { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .sv { font-size: 20px; font-weight: 600; }
+
+  .db { padding: 8px 16px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; color: var(--text2); font-size: 13px; cursor: pointer; font-family: var(--font); }
+  .db.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  .ir { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ir label { font-size: 13px; color: var(--text2); min-width: 110px; }
+  .ir input[type=range] { flex: 1; accent-color: var(--text); }
+  .iv { font-size: 14px; font-weight: 600; min-width: 60px; text-align: right; }
+
+  .mg { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin: 12px 0; }
+  .mc { background: var(--bg2); border-radius: var(--radius); padding: 10px 12px; }
+  .ml { font-size: 11px; color: var(--text2); margin-bottom: 2px; }
+  .mv { font-size: 18px; font-weight: 600; }
+  .mk { font-size: 12px; color: var(--text2); }
+  .mt { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--radius); margin-right: 4px; margin-bottom: 4px; }
+
+  .wr { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; }
+  .wr:last-child { border-bottom: none; }
+
+  .wt { padding: 5px 10px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; font-family: var(--font); }
+  .wt.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  .sr { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .sr:last-child { border-bottom: none; }
+  .si { width: 36px; height: 36px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 600; font-size: 12px; }
+
+  .str-card { border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem; margin-bottom: 10px; transition: background 0.2s; }
+  .str-card.done-s { background: var(--success-bg); border-color: var(--success-text); }
+
+  .glass-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .glass { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border2); background: var(--bg2); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .glass.filled { background: var(--info-bg); border-color: var(--info-text); }
+
+  input[type=number], input[type=text] {
+    padding: 10px 12px; border: 0.5px solid var(--border2); border-radius: var(--radius);
+    font-size: 15px; font-family: var(--font); background: var(--bg); color: var(--text); width: 100%;
+  }
+  input:focus { outline: none; border-color: var(--text); }
+
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  h2 { font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+  h3 { font-size: 17px; font-weight: 600; }
+  h4 { font-size: 15px; font-weight: 600; }
+
+  .screen { display: none; } .screen.on { display: block; }
+
+  /* Timer SVG */
+  .timer-wrap { text-align: center; padding: 1rem 0; }
+
+  /* Section headers */
+  .section-head { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; margin: 1.5rem 0 0.5rem; }
+
+  .warn-box { background: var(--warn-bg); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; color: var(--warn-text); margin-bottom: 12px; line-height: 1.5; }
+  .info-box { background: var(--info-bg); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; color: var(--info-text); margin-bottom: 12px; line-height: 1.5; }
+  .border-left-warn { border-left: 3px solid #EF9F27; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+  .border-left-info { border-left: 3px solid var(--blue); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+</style>
+</head>
+<body>
+
+<!-- WORKOUT PAGE -->
+<div id="P-wo" class="page on">
+  <div id="S-home" class="screen on">
+    <div style="padding-top:1rem;margin-bottom:1.5rem;">
+      <h1>FitTracker</h1>
+      <p style="color:var(--text2);font-size:14px;">Weight loss · Mon / Thu / Sat</p>
+    </div>
+    <div class="sg">
+      <div class="sc"><div class="sl">Week</div><div class="sv" id="H-wk">1</div></div>
+      <div class="sc"><div class="sl">Sessions</div><div class="sv" id="H-ss">0</div></div>
+      <div class="sc"><div class="sl">Weight</div><div class="sv" id="H-cw">--</div></div>
+    </div>
+    <div style="margin-bottom:1rem;">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:8px;">Select day</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="db on" onclick="selD(1,this)">Monday</button>
+        <button class="db" onclick="selD(2,this)">Thursday</button>
+        <button class="db" onclick="selD(3,this)">Saturday</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 id="H-dn">Monday session</h3><span class="badge bi" id="H-wb">Week 1</span>
+      </div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Warm-up + circuit rounds + cardio finisher</p>
+      <button class="btn btn-p btn-full" onclick="startWo()">Start workout</button>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h4>Today's water</h4><span style="font-size:13px;font-weight:600;" id="H-wc">0 / 8</span>
+      </div>
+      <div class="glass-row" id="H-glasses"></div>
+      <p style="font-size:12px;color:var(--text2);">Tap to log. Target 2–3L daily.</p>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px;">This week's focus</h4><p style="font-size:13px;color:var(--text2);line-height:1.6;" id="H-tip">Focus on form over weight. Light weights, slow movements.</p></div>
+  </div>
+
+  <div id="S-ex" class="screen">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:1rem;padding-top:1rem;">
+      <button class="btn btn-sm" onclick="goHome()">&#8592; Back</button>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-bottom:4px;"><span id="W-ph">Warm-up</span><span id="W-pt">1/8</span></div>
+        <div class="pb"><div class="pf" id="W-prog" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div><h3 id="W-nm">Exercise</h3><p style="font-size:13px;color:var(--text2);margin-top:4px;" id="W-tg"></p></div>
+        <span class="badge bi" id="W-bd">Circuit</span>
+      </div>
+      <p style="font-size:14px;line-height:1.6;color:var(--text2);margin-bottom:12px;" id="W-tp"></p>
+      <div id="W-ss" style="display:none;margin-bottom:14px;"><p style="font-size:12px;color:var(--text2);margin-bottom:8px;">Tap circle to mark set done</p><div id="W-sl"></div></div>
+      <div id="W-ts" class="timer-wrap" style="margin-bottom:14px;">
+        <svg width="110" height="110" viewBox="0 0 110 110">
+          <circle cx="55" cy="55" r="46" fill="none" stroke="var(--border)" stroke-width="7"/>
+          <circle id="TR" cx="55" cy="55" r="46" fill="none" stroke="var(--text)" stroke-width="7" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 55 55)"/>
+          <text id="TL" x="55" y="61" text-anchor="middle" font-size="22" font-weight="600" fill="var(--text)">5:00</text>
+        </svg>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+          <button class="btn btn-sm" id="T-btn" onclick="togT()">Start</button>
+          <button class="btn btn-sm" onclick="rstT()">Reset</button>
+        </div>
+      </div>
+      <button class="btn btn-p btn-full" onclick="nxtEx()">Next exercise &#8594;</button>
+    </div>
+  </div>
+
+  <div id="S-rest" class="screen">
+    <div style="text-align:center;padding:3rem 1rem;">
+      <p style="font-size:14px;color:var(--text2);margin-bottom:8px;">Rest time</p>
+      <div style="font-size:56px;font-weight:700;margin-bottom:4px;" id="R-n">60</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:2rem;">seconds</p>
+      <svg width="130" height="130" viewBox="0 0 130 130" style="margin-bottom:2rem;">
+        <circle cx="65" cy="65" r="56" fill="none" stroke="var(--border)" stroke-width="8"/>
+        <circle id="RR" cx="65" cy="65" r="56" fill="none" stroke="var(--text)" stroke-width="8" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="0" transform="rotate(-90 65 65)"/>
+      </svg>
+      <button class="btn btn-p" onclick="skipR()">Skip rest</button>
+    </div>
+  </div>
+
+  <div id="S-done" class="screen" style="padding-top:1rem;">
+    <div style="text-align:center;padding:2rem 0;">
+      <div style="font-size:48px;margin-bottom:1rem;">&#9989;</div>
+      <h1 style="margin-bottom:8px;">Session complete!</h1>
+      <p style="color:var(--text2);font-size:14px;margin-bottom:1.5rem;">Great work. Rest and recover.</p>
+    </div>
+    <div class="sg" style="margin-bottom:1.5rem;">
+      <div class="sc"><div class="sl">Exercises</div><div class="sv">8</div></div>
+      <div class="sc"><div class="sl">Duration</div><div class="sv" id="D-dur">--</div></div>
+      <div class="sc"><div class="sl">Rounds</div><div class="sv">2</div></div>
+    </div>
+    <div class="card" style="margin-bottom:12px;">
+      <h4 style="margin-bottom:10px;">Log today's weight</h4>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="number" id="PW" placeholder="e.g. 89.5" step="0.1" min="40" max="200" style="flex:1;">
+        <span style="font-size:14px;color:var(--text2);white-space:nowrap;">kg</span>
+        <button class="btn btn-sm btn-p" onclick="savePW()" style="white-space:nowrap;">Save</button>
+      </div>
+      <p style="font-size:12px;color:var(--text2);margin-top:6px;">Best weighed morning, before eating</p>
+    </div>
+    <div class="card" style="margin-bottom:1rem;">
+      <h4 style="margin-bottom:8px;">Next session</h4>
+      <p style="font-size:13px;color:var(--text2);" id="D-nx">Come back Thursday.</p>
+    </div>
+    <button class="btn btn-p btn-full" onclick="goHome()">Back to home</button>
+  </div>
+</div>
+
+<!-- PROGRESS PAGE -->
+<div id="P-prog" class="page">
+  <div style="padding-top:1rem;margin-bottom:1.5rem;"><h2>Progress</h2></div>
+  <div class="sg">
+    <div class="sc"><div class="sl">Start</div><div class="sv" id="Ps">--</div></div>
+    <div class="sc"><div class="sl">Current</div><div class="sv" id="Pc">--</div></div>
+    <div class="sc"><div class="sl">Lost</div><div class="sv" id="Pl">--</div></div>
+  </div>
+  <div class="card">
+    <h4 style="margin-bottom:10px;">Log weight</h4>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+      <input type="number" id="WI" placeholder="e.g. 89.5" step="0.1" min="40" max="200" style="flex:1;">
+      <span style="color:var(--text2);font-size:14px;white-space:nowrap;">kg</span>
+      <button class="btn btn-sm btn-p" onclick="logW()" style="white-space:nowrap;">Add</button>
+    </div>
+    <p style="font-size:12px;color:var(--text2);">Same time daily (morning, before eating) for consistent results.</p>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h4>Weight over time</h4><span style="font-size:12px;color:var(--text2);" id="CR"></span>
+    </div>
+    <div id="ND" style="padding:2rem 0;text-align:center;color:var(--text2);font-size:14px;">Log at least 2 entries to see your chart</div>
+    <div style="position:relative;width:100%;height:220px;display:none;" id="CW"><canvas id="WC" role="img" aria-label="Weight over time line chart"></canvas></div>
+  </div>
+  <div class="card">
+    <h4 style="margin-bottom:10px;">History</h4>
+    <div id="WL"><p style="font-size:13px;color:var(--text2);">No entries yet.</p></div>
+  </div>
+</div>
+
+<!-- PLAN PAGE -->
+<div id="P-plan" class="page">
+  <div style="padding-top:1rem;margin-bottom:1rem;"><h2>12-week plan</h2></div>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">Gradual progression over 12 weeks. Consistency beats intensity every time.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;" id="PL-tabs"></div>
+  <div id="PL-body"></div>
+</div>
+
+<!-- REST DAY PAGE -->
+<div id="P-rest" class="page">
+  <div style="padding-top:1rem;margin-bottom:1rem;"><h2>Rest day</h2></div>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">10–12 min mobility routine for off days (Tue, Wed, Fri, Sun). Reduces soreness and improves range of motion.</p>
+  <div class="card" style="margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <h4>Today's routine</h4><span class="badge bs" id="mob-count">0 / 8 done</span>
+    </div>
+    <div class="pb"><div class="pf" id="mob-prog" style="width:0%"></div></div>
+    <div id="mob-list" style="margin-top:8px;"></div>
+    <button class="btn btn-sm" style="margin-top:12px;" onclick="resetMob()">Reset routine</button>
+  </div>
+  <div class="card border-left-info">
+    <h4 style="margin-bottom:8px;">Rest day tips</h4>
+    <p style="font-size:13px;color:var(--text2);line-height:1.7;">Aim for a 20–30 min walk — burns calories without stressing muscles. Keep water intake up. Avoid extra gym sessions — rest is when muscles grow.</p>
+  </div>
+  <div class="card" style="margin-top:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h4>Water today</h4><span style="font-size:22px;font-weight:700;" id="Wc">0</span>
+    </div>
+    <div class="glass-row" id="W-glasses"></div>
+    <div class="pb" style="margin-top:4px;"><div class="pf" style="background:var(--blue);" id="W-bar"></div></div>
+    <p style="font-size:12px;color:var(--text2);margin-top:4px;" id="W-msg">Hydration supports fat loss and reduces hunger.</p>
+  </div>
+</div>
+
+<!-- NUTRITION PAGE -->
+<div id="P-nutr" class="page">
+  <div style="padding-top:1rem;margin-bottom:1rem;"><h2>Nutrition</h2></div>
+  <div class="card" style="margin-bottom:16px;">
+    <h4 style="margin-bottom:4px;">Calorie calculator</h4>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">Adjust sliders to personalise your daily targets</p>
+    <div class="ir"><label>Current weight</label><input type="range" id="NW" min="60" max="160" step="1" value="90" oninput="uCalc()"><span class="iv"><span id="OW">90</span> kg</span></div>
+    <div class="ir"><label>Height</label><input type="range" id="NH" min="155" max="210" step="1" value="178" oninput="uCalc()"><span class="iv"><span id="OH">178</span> cm</span></div>
+    <div class="ir"><label>Age</label><input type="range" id="NA" min="30" max="70" step="1" value="45" oninput="uCalc()"><span class="iv"><span id="OA">45</span> yrs</span></div>
+    <div class="ir"><label>Weekly goal</label><input type="range" id="NL" min="0.25" max="1.0" step="0.25" value="0.5" oninput="uCalc()"><span class="iv"><span id="OL">0.5</span> kg</span></div>
+    <div style="border-top:0.5px solid var(--border);padding-top:14px;margin-top:4px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div><p style="font-size:13px;color:var(--text2);margin-bottom:2px;">Daily target</p><p style="font-size:30px;font-weight:700;" id="OK">1,850</p></div>
+        <div style="text-align:right;"><p style="font-size:13px;color:var(--text2);margin-bottom:2px;">Maintenance</p><p style="font-size:16px;font-weight:600;" id="OT">2,225</p><p style="font-size:11px;color:var(--text2);" id="OD">−375 kcal/day</p></div>
+      </div>
+      <div id="OWN" style="display:none;" class="warn-box">Dropping below 1,500 kcal is not recommended. Consider a slower pace.</div>
+      <div style="font-size:12px;color:var(--text2);display:flex;justify-content:space-between;margin-bottom:4px;"><span>Deficit</span><span id="OP">17%</span></div>
+      <div style="height:8px;background:var(--bg2);border-radius:4px;overflow:hidden;"><div id="DB" style="height:100%;width:17%;background:var(--blue);border-radius:4px;transition:width 0.3s;"></div></div>
+    </div>
+    <div class="mg">
+      <div class="mc"><div class="ml">Protein 30%</div><div class="mv"><span id="NPr">139</span>g</div><div class="mk"><span id="NPk">556</span> kcal</div><div style="height:4px;background:var(--blue);border-radius:2px;margin-top:6px;"></div></div>
+      <div class="mc"><div class="ml">Carbs 45%</div><div class="mv"><span id="NCr">208</span>g</div><div class="mk"><span id="NCk">833</span> kcal</div><div style="height:4px;background:var(--green);border-radius:2px;margin-top:6px;"></div></div>
+      <div class="mc"><div class="ml">Fats 25%</div><div class="mv"><span id="NFr">51</span>g</div><div class="mk"><span id="NFk">462</span> kcal</div><div style="height:4px;background:var(--amber);border-radius:2px;margin-top:6px;"></div></div>
+    </div>
+    <p style="font-size:12px;color:var(--text2);line-height:1.6;">Mifflin-St Jeor formula, light exercise multiplier (1.375). Adjust after 2–3 weeks based on real results.</p>
+  </div>
+
+  <div class="section-head">Meal ideas</div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h4>Breakfast</h4><span class="badge bi">~500 kcal</span></div>
+    <div style="margin-bottom:10px;padding-bottom:10px;border-bottom:0.5px solid var(--border);"><p style="font-size:14px;font-weight:600;margin-bottom:4px;">Oats with eggs</p><p style="font-size:13px;color:var(--text2);margin-bottom:6px;">80g oats + banana, 3 boiled eggs. High protein, slow-release carbs.</p><span class="mt" style="background:#E6F1FB;color:#0C447C;">40g protein</span><span class="mt" style="background:#EAF3DE;color:#27500A;">60g carbs</span><span class="mt" style="background:#FAEEDA;color:#633806;">15g fat</span></div>
+    <div><p style="font-size:14px;font-weight:600;margin-bottom:4px;">Greek yoghurt bowl</p><p style="font-size:13px;color:var(--text2);margin-bottom:6px;">200g yoghurt, mixed berries, walnuts, honey.</p><span class="mt" style="background:#E6F1FB;color:#0C447C;">22g protein</span><span class="mt" style="background:#EAF3DE;color:#27500A;">35g carbs</span><span class="mt" style="background:#FAEEDA;color:#633806;">18g fat</span></div>
+  </div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h4>Lunch</h4><span class="badge bs">~600 kcal</span></div>
+    <div style="margin-bottom:10px;padding-bottom:10px;border-bottom:0.5px solid var(--border);"><p style="font-size:14px;font-weight:600;margin-bottom:4px;">Chicken and rice bowl</p><p style="font-size:13px;color:var(--text2);margin-bottom:6px;">150g grilled chicken, 100g brown rice, roasted veg, olive oil.</p><span class="mt" style="background:#E6F1FB;color:#0C447C;">45g protein</span><span class="mt" style="background:#EAF3DE;color:#27500A;">70g carbs</span><span class="mt" style="background:#FAEEDA;color:#633806;">12g fat</span></div>
+    <div><p style="font-size:14px;font-weight:600;margin-bottom:4px;">Tuna and sweet potato</p><p style="font-size:13px;color:var(--text2);margin-bottom:6px;">1 large sweet potato, 1 tin tuna, side salad with olive oil.</p><span class="mt" style="background:#E6F1FB;color:#0C447C;">38g protein</span><span class="mt" style="background:#EAF3DE;color:#27500A;">55g carbs</span><span class="mt" style="background:#FAEEDA;color:#633806;">8g fat</span></div>
+  </div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h4>Dinner</h4><span class="badge bw">~650 kcal</span></div>
+    <div style="margin-bottom:10px;padding-bottom:10px;border-bottom:0.5px solid var(--border);"><p style="font-size:14px;font-weight:600;margin-bottom:4px;">Salmon with vegetables</p><p style="font-size:13px;color:var(--text2);margin-bottom:6px;">180g baked salmon, broccoli, asparagus, 80g quinoa.</p><span class="mt" style="background:#E6F1FB;color:#0C447C;">48g protein</span><span class="mt" style="background:#EAF3DE;color:#27500A;">40g carbs</span><span class="mt" style="background:#FAEEDA;color:#633806;">22g fat</span></div>
+    <div><p style="font-size:14px;font-weight:600;margin-bottom:4px;">Beef stir-fry</p><p style="font-size:13px;color:var(--text2);margin-bottom:6px;">150g lean beef, mixed veg, soy sauce, 80g brown rice.</p><span class="mt" style="background:#E6F1FB;color:#0C447C;">42g protein</span><span class="mt" style="background:#EAF3DE;color:#27500A;">50g carbs</span><span class="mt" style="background:#FAEEDA;color:#633806;">14g fat</span></div>
+  </div>
+  <div class="card border-left-warn"><h4 style="margin-bottom:8px;">Things to avoid</h4><p style="font-size:13px;color:var(--text2);line-height:1.7;">Sugary drinks, processed snacks, large white bread/pasta portions, alcohol, skipping meals.</p></div>
+</div>
+
+<!-- SUPPLEMENTS PAGE -->
+<div id="P-supp" class="page">
+  <div style="padding-top:1rem;margin-bottom:1rem;"><h2>Supplements</h2></div>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">Check with your doctor before starting, especially if you take any medications.</p>
+  <div class="card"><h4 style="margin-bottom:4px;">Highly recommended</h4><p style="font-size:12px;color:var(--text2);margin-bottom:12px;">Strong evidence, safe, widely used</p>
+    <div class="sr"><div class="si" style="background:#E6F1FB;color:#0C447C;">D3</div><div><p style="font-size:14px;font-weight:600;margin-bottom:2px;">Vitamin D3</p><p style="font-size:13px;color:var(--text2);margin-bottom:4px;">1,000–2,000 IU daily. Supports muscle function, immunity, and mood.</p><span class="badge bs">Daily</span></div></div>
+    <div class="sr"><div class="si" style="background:#EAF3DE;color:#27500A;">Mg</div><div><p style="font-size:14px;font-weight:600;margin-bottom:2px;">Magnesium glycinate</p><p style="font-size:13px;color:var(--text2);margin-bottom:4px;">300–400mg before bed. Improves sleep, reduces cramps, supports recovery.</p><span class="badge bs">Nightly</span></div></div>
+    <div class="sr"><div class="si" style="background:#FAEEDA;color:#633806;">O3</div><div><p style="font-size:14px;font-weight:600;margin-bottom:2px;">Omega-3 fish oil</p><p style="font-size:13px;color:var(--text2);margin-bottom:4px;">1–2g EPA/DHA daily. Reduces inflammation, supports heart and joints.</p><span class="badge bs">Daily</span></div></div>
+  </div>
+  <div class="card"><h4 style="margin-bottom:4px;">Worth considering</h4><p style="font-size:12px;color:var(--text2);margin-bottom:12px;">Good evidence, useful for your goals</p>
+    <div class="sr"><div class="si" style="background:#E6F1FB;color:#0C447C;font-size:11px;">WPC</div><div><p style="font-size:14px;font-weight:600;margin-bottom:2px;">Whey protein</p><p style="font-size:13px;color:var(--text2);margin-bottom:4px;">25–30g post-workout. Helps hit protein targets. Choose low-sugar options.</p><span class="badge bi">Post-workout</span></div></div>
+    <div class="sr"><div class="si" style="background:#EEEDFE;color:#3C3489;font-size:11px;">CR</div><div><p style="font-size:14px;font-weight:600;margin-bottom:2px;">Creatine monohydrate</p><p style="font-size:13px;color:var(--text2);margin-bottom:4px;">3–5g daily. Improves strength and recovery. Safe long-term.</p><span class="badge bp">Daily</span></div></div>
+  </div>
+  <div class="card"><h4 style="margin-bottom:4px;">Skip for now</h4><p style="font-size:12px;color:var(--text2);margin-bottom:12px;">Not worth the cost at your stage</p>
+    <div class="sr"><div class="si" style="background:var(--bg2);color:var(--text2);">--</div><div><p style="font-size:14px;font-weight:600;margin-bottom:2px;">Pre-workout stimulants</p><p style="font-size:13px;color:var(--text2);">High caffeine, unnecessary at this intensity. A coffee works just as well.</p></div></div>
+    <div class="sr"><div class="si" style="background:var(--bg2);color:var(--text2);">--</div><div><p style="font-size:14px;font-weight:600;margin-bottom:2px;">Fat burners</p><p style="font-size:13px;color:var(--text2);">Mostly marketing. Diet and exercise beats any pill.</p></div></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bnav">
+  <button class="bnt on" onclick="goPage('wo',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+    Workout
+  </button>
+  <button class="bnt" onclick="goPage('prog',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Progress
+  </button>
+  <button class="bnt" onclick="goPage('plan',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Plan
+  </button>
+  <button class="bnt" onclick="goPage('rest',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+    Rest day
+  </button>
+  <button class="bnt" onclick="goPage('nutr',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Nutrition
+  </button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const DAYS=['Monday','Thursday','Saturday'],NEXT=['Thursday','Saturday','Monday'];
+const STRETCHES=[
+  {n:'Hip flexor stretch',d:'Kneel on one knee, push hips gently forward. Hold 30 sec each side. Reverses the damage from sitting.',t:30},
+  {n:'Doorway chest stretch',d:'Forearms on door frame, lean forward until chest opens. Hold 30 sec. Counteracts hunched posture.',t:30},
+  {n:'Cat-cow',d:'On all fours, arch back up then dip it down. 10 slow reps. Mobilises the whole spine.',t:0},
+  {n:'Seated hamstring stretch',d:'Legs straight, reach toward toes. Hold 30 sec. Tight hamstrings pull on lower back.',t:30},
+  {n:'Thread the needle',d:'On all fours, slide one arm under body and rotate. Hold 20 sec each side. Opens thoracic spine.',t:20},
+  {n:'Glute stretch (figure 4)',d:'Lie on back, cross ankle over opposite knee and pull toward you. Hold 30 sec each side.',t:30},
+  {n:'Shoulder rolls + neck tilts',d:'10 slow shoulder rolls each way. Tilt ear to shoulder 20 sec each side. Releases tension.',t:0},
+  {n:"Child's pose",d:'Kneel, sit back on heels, arms forward on floor. Hold 45 sec. Full-body wind-down stretch.',t:45},
+];
+const PLAN=[
+  {w:'Weeks 1–2',ph:'Foundation',sets:2,reps:'10–12',rest:'60 sec',cardio:'5 min walk + 8 min easy bike/elliptical.',focus:'Learning the movements. Form over everything — light weights only.',exs:[{n:'Goblet squat',d:'5–8 kg. Slow 3-sec descent. Chest up, knees tracking toes.'},{n:'Seated cable row',d:'Light weight. Full ROM. Pause and squeeze at end.'},{n:'Dumbbell chest press',d:'5–8 kg each. Lower slowly, press firmly.'},{n:'Step-ups',d:'Low bench. Drive through heel. Step fully up before down.'},{n:'Plank hold',d:'30 seconds. Breathe steadily.'}]},
+  {w:'Weeks 3–4',ph:'Building habit',sets:3,reps:'10–12',rest:'60 sec',cardio:'5 min walk + 10 min moderate bike/elliptical.',focus:'Add a 3rd circuit round. Increase weights slightly if form is solid.',exs:[{n:'Goblet squat',d:'8–10 kg. Add a 1–2 sec pause at the bottom.'},{n:'Seated cable row',d:'Add one plate. Pull elbows back fully.'},{n:'Dumbbell chest press',d:'8–10 kg. Keep shoulder blades pinched.'},{n:'Step-ups',d:'Slightly higher bench. Add knee drive at top.'},{n:'Plank hold',d:'40–45 seconds. Or alternating shoulder taps.'}]},
+  {w:'Weeks 5–6',ph:'Intensity up',sets:3,reps:'12',rest:'45 sec',cardio:'5 min walk + 12 min. Intervals: 1 min fast, 1 min easy.',focus:'Shorter rest (45 sec). Add shoulder press as a new exercise.',exs:[{n:'Goblet squat',d:'10–12 kg. 2-sec pause at bottom.'},{n:'Seated cable row',d:'Heavier. Try single-arm rows.'},{n:'Dumbbell chest press',d:'10–12 kg. Slight incline if available.'},{n:'Step-ups with dumbbells',d:'Hold 4–6 kg each hand.'},{n:'Plank hold',d:'50–60 sec. Or side planks 30 sec each.'},{n:'NEW: Shoulder press',d:'8 kg each. Press overhead, lower slowly.'}]},
+  {w:'Weeks 7–8',ph:'Strength focus',sets:3,reps:'8–10',rest:'60 sec',cardio:'5 min walk + 15 min. Maintain intervals.',focus:'Heavier weights, fewer reps. Progressive overload each session.',exs:[{n:'Goblet squat',d:'12–15 kg. Same slow form.'},{n:'Seated cable row',d:'If 12 reps easy, increase weight.'},{n:'Dumbbell chest press',d:'12–14 kg. Lower 3 sec, press 1.'},{n:'Romanian deadlift (NEW)',d:'10–12 kg each. Hip hinge, hamstring stretch.'},{n:'Plank hold',d:'60 sec target.'},{n:'Shoulder press',d:'10 kg each. Seated if needed.'}]},
+  {w:'Weeks 9–10',ph:'Circuit challenge',sets:3,reps:'10–12',rest:'30 sec between supersets',cardio:'5 min walk + 15 min. Add 30-sec sprint interval.',focus:'Supersets — two exercises back to back. More burn, less time.',exs:[{n:'Superset A: Squat + step-ups',d:'12 squats then 10 step-ups each leg. Rest 60 sec. 3×.'},{n:'Superset B: Chest press + shoulder press',d:'12 each, no rest between. 60 sec after. 3×.'},{n:'Superset C: Cable row + plank',d:'12 rows + 45 sec plank. 60 sec rest. 3×.'},{n:'Romanian deadlift',d:'3 × 10 reps, 12–15 kg. Standalone.'}]},
+  {w:'Weeks 11–12',ph:'Peak & review',sets:3,reps:'10–12',rest:'45 sec',cardio:'5 min walk + 20 min at chosen intensity.',focus:'Push to your best. Record weights — these are your Month 2 baseline.',exs:[{n:'Goblet squat',d:'14–16 kg. Record the weight.'},{n:'Seated cable row',d:'Record weight — compare to Week 1.'},{n:'Dumbbell chest press',d:'12–14 kg each.'},{n:'Romanian deadlift',d:'14–16 kg each.'},{n:'Shoulder press',d:'10–12 kg each.'},{n:'Plank hold',d:'60+ sec. Or 30 sec RKC plank.'}]},
+];
+const EXS=[
+  {n:'Treadmill walk',tg:'5 minutes brisk walk',tp:'Set to 5-6 km/h. Gets blood flowing without overdoing it.',ph:'Warm-up',b:'w',ts:300,s:0},
+  {n:'Goblet squat',tg:'2 sets × 12 reps',tp:'Hold dumbbell at chest, squat slowly. 5-8 kg to start.',ph:'Circuit',b:'c',s:2},
+  {n:'Seated cable row',tg:'2 sets × 12 reps',tp:'Sit tall, pull elbows back. Full range of motion.',ph:'Circuit',b:'c',s:2},
+  {n:'Dumbbell chest press',tg:'2 sets × 12 reps',tp:'Lower slowly, press firmly. 5-8 kg each hand.',ph:'Circuit',b:'c',s:2},
+  {n:'Step-ups',tg:'2 sets × 10 reps each leg',tp:'Low bench. Drive through heel. Controlled pace.',ph:'Circuit',b:'c',s:2},
+  {n:'Plank hold',tg:'2 sets × 30–45 sec',tp:'Forearms down, body straight, breathe steadily.',ph:'Circuit',b:'c',ts:40,s:2},
+  {n:'Circuit round 2',tg:'Repeat all 5 exercises above',tp:'Same order. 15 sec rest between each.',ph:'Round 2',b:'c',s:0},
+  {n:'Cardio finisher',tg:'8–10 min bike or elliptical',tp:'Moderate pace — slightly breathless but able to talk.',ph:'Cardio',b:'ca',ts:540,s:0},
+];
+
+// ── STATE ──────────────────────────────────────────────────────────
+let cD=1,cX=0,tI=null,tR=false,tRm=0,tTl=0,rI=null,rRm=60,tS=null;
+let mobDone=new Array(STRETCHES.length).fill(false),strTimers={};
+
+function loadState(){
+  try {
+    const s=JSON.parse(localStorage.getItem('ft-state')||'{}');
+    if(s.nS)nS=s.nS; if(s.wL)wL=s.wL; if(s.glasses!==undefined)glasses=s.glasses;
+    if(s.calSettings){const cs=s.calSettings;document.getElementById('NW').value=cs.w;document.getElementById('NH').value=cs.h;document.getElementById('NA').value=cs.a;document.getElementById('NL').value=cs.l;}
+  } catch(e){}
+}
+function saveState(){
+  const cs={w:+document.getElementById('NW').value,h:+document.getElementById('NH').value,a:+document.getElementById('NA').value,l:+document.getElementById('NL').value};
+  localStorage.setItem('ft-state',JSON.stringify({nS,wL,glasses,calSettings:cs}));
+}
+let nS=0,wL=[],glasses=0,wCh=null;
+
+// ── NAVIGATION ─────────────────────────────────────────────────────
+function goPage(p,el){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.bnt').forEach(x=>x.classList.remove('on'));
+  document.getElementById('P-'+p).classList.add('on');
+  el.classList.add('on');
+  if(p==='prog')renProg();
+  if(p==='plan')renPlan();
+  if(p==='rest'){renMob();renGlasses('W-glasses','Wc','W-bar','W-msg');}
+}
+function showS(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');}
+function goHome(){clearInterval(tI);clearInterval(rI);showS('S-home');}
+
+// ── WEEK / HOME ────────────────────────────────────────────────────
+function gWk(){return Math.max(1,Math.ceil((nS+1)/3));}
+function selD(d,el){cD=d;document.querySelectorAll('.db').forEach(b=>b.classList.remove('on'));el.classList.add('on');document.getElementById('H-dn').textContent=DAYS[d-1]+' session';updH();}
+function updH(){
+  const wk=gWk(),pi=Math.min(Math.floor((wk-1)/2),PLAN.length-1),p=PLAN[pi];
+  document.getElementById('H-wk').textContent=wk;
+  document.getElementById('H-wb').textContent='Week '+wk+' · '+p.ph;
+  document.getElementById('H-tip').textContent=p.focus;
+  document.getElementById('H-ss').textContent=nS;
+  document.getElementById('H-cw').textContent=wL.length?wL[wL.length-1].w.toFixed(1)+' kg':'--';
+  renGlasses('H-glasses','H-wc',null,null);
+}
+
+// ── WATER ──────────────────────────────────────────────────────────
+function renGlasses(gridId,countId,barId,msgId){
+  const g=document.getElementById(gridId);if(!g)return;
+  g.innerHTML='';
+  for(let i=0;i<8;i++){
+    const b=document.createElement('button');
+    b.className='glass'+(i<glasses?' filled':'');
+    b.setAttribute('aria-label','Glass '+(i+1));
+    b.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${i<glasses?'#185FA5':'#888'}" stroke-width="2.5" stroke-linecap="round"><path d="M5 2l2 18h10l2-18H5z"/><line x1="7" y1="9" x2="17" y2="9"/></svg>`;
+    b.onclick=()=>togGlass(i);
+    g.appendChild(b);
+  }
+  const c=document.getElementById(countId);
+  if(c)c.textContent=countId==='H-wc'?glasses+' / 8':glasses;
+  if(barId)document.getElementById(barId).style.width=Math.round((glasses/8)*100)+'%';
+  if(msgId){
+    const msgs=['Hydration supports fat loss and reduces hunger.','Good start — keep sipping through the day.','Halfway — water reduces snack cravings.','Almost there — one more glass before dinner!','Great — you\'ve hit your daily water target!'];
+    document.getElementById(msgId).textContent=msgs[Math.min(Math.floor(glasses/2),msgs.length-1)];
+  }
+}
+function togGlass(i){
+  glasses=i<glasses?i:i+1;
+  renGlasses('H-glasses','H-wc',null,null);
+  renGlasses('W-glasses','Wc','W-bar','W-msg');
+  saveState();
+}
+
+// ── MOBILITY ───────────────────────────────────────────────────────
+function renMob(){
+  const list=document.getElementById('mob-list');
+  list.innerHTML=STRETCHES.map((s,i)=>`
+    <div class="str-card${mobDone[i]?' done-s':''}" id="mc-${i}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div style="flex:1;">
+          <p style="font-size:14px;font-weight:600;margin-bottom:4px;">${s.n}</p>
+          <p style="font-size:13px;color:var(--text2);line-height:1.5;">${s.d}</p>
+          ${s.t>0?`<div style="display:flex;align-items:center;gap:8px;margin-top:8px;"><button class="btn btn-sm" onclick="startStr(${i})" id="sb-${i}">${mobDone[i]?'Done':'Start timer'}</button><span style="font-size:13px;font-weight:600;" id="st-${i}">${s.t}s</span></div>`:''}
+        </div>
+        <div class="chk${mobDone[i]?' ok':''}" onclick="togMob(${i})" style="margin-top:2px;flex-shrink:0;width:26px;height:26px;">${mobDone[i]?'&#10003;':''}</div>
+      </div>
+    </div>`).join('');
+  updMobProg();
+}
+function togMob(i){
+  mobDone[i]=!mobDone[i];
+  const card=document.getElementById('mc-'+i);
+  card.className='str-card'+(mobDone[i]?' done-s':'');
+  const chk=card.querySelector('.chk');chk.className='chk'+(mobDone[i]?' ok':'');chk.innerHTML=mobDone[i]?'&#10003;':'';
+  updMobProg();
+}
+function startStr(i){
+  const s=STRETCHES[i];if(!s.t)return;
+  if(strTimers[i]){clearInterval(strTimers[i]);delete strTimers[i];}
+  let rem=s.t;const btn=document.getElementById('sb-'+i),disp=document.getElementById('st-'+i);
+  if(btn)btn.textContent='Pause';
+  strTimers[i]=setInterval(()=>{rem--;if(disp)disp.textContent=rem+'s';if(rem<=0){clearInterval(strTimers[i]);delete strTimers[i];if(btn)btn.textContent='Done!';if(!mobDone[i])togMob(i);}},1000);
+}
+function updMobProg(){
+  const d=mobDone.filter(Boolean).length,t=STRETCHES.length;
+  document.getElementById('mob-count').textContent=d+' / '+t+' done';
+  document.getElementById('mob-prog').style.width=Math.round((d/t)*100)+'%';
+}
+function resetMob(){mobDone=new Array(STRETCHES.length).fill(false);Object.keys(strTimers).forEach(k=>clearInterval(strTimers[k]));strTimers={};renMob();}
+
+// ── WORKOUT ────────────────────────────────────────────────────────
+let cS={};
+function startWo(){cX=0;cS={};tS=Date.now();showS('S-ex');renEx();}
+function renEx(){
+  if(cX>=EXS.length){finWo();return;}
+  const ex=EXS[cX],tot=EXS.length;
+  document.getElementById('W-nm').textContent=ex.n;document.getElementById('W-tg').textContent=ex.tg;document.getElementById('W-tp').textContent=ex.tp;document.getElementById('W-ph').textContent=ex.ph;document.getElementById('W-pt').textContent=(cX+1)+'/'+tot;document.getElementById('W-prog').style.width=Math.round((cX/tot)*100)+'%';
+  const bd=document.getElementById('W-bd');bd.textContent=ex.ph;bd.className='badge '+(ex.b==='w'?'bw':ex.b==='ca'?'bs':'bi');
+  clearInterval(tI);tR=false;
+  if(ex.ts){document.getElementById('W-ts').style.display='block';tRm=tTl=ex.ts;updTD();document.getElementById('T-btn').textContent='Start';}
+  else document.getElementById('W-ts').style.display='none';
+  if(ex.s>0){
+    document.getElementById('W-ss').style.display='block';
+    const sd=document.getElementById('W-sl');sd.innerHTML='';
+    for(let i=1;i<=ex.s;i++){const k=cX+'-'+i,d=cS[k];sd.innerHTML+=`<div class="srow"><div class="chk${d?' ok':''}" onclick="togS(${cX},${i},this)">${d?'&#10003;':''}</div><span style="font-size:15px;">Set ${i}</span><span style="font-size:13px;color:var(--text2);margin-left:auto;">${ex.tg.includes('reps')?ex.tg.split('×')[1].trim():''}</span></div>`;}
+  } else document.getElementById('W-ss').style.display='none';
+}
+function togS(xi,si,el){const k=xi+'-'+si;cS[k]=!cS[k];el.classList.toggle('ok');el.innerHTML=cS[k]?'&#10003;':'';if(cS[k]&&si<EXS[xi].s)showR();}
+function showR(){rRm=60;document.getElementById('R-n').textContent=rRm;document.getElementById('RR').style.strokeDashoffset='0';showS('S-rest');rI=setInterval(()=>{rRm--;document.getElementById('R-n').textContent=rRm;document.getElementById('RR').style.strokeDashoffset=Math.round((1-(rRm/60))*352);if(rRm<=0){clearInterval(rI);showS('S-ex');}},1000);}
+function skipR(){clearInterval(rI);showS('S-ex');}
+function togT(){if(tR){clearInterval(tI);tR=false;document.getElementById('T-btn').textContent='Resume';}else{tR=true;document.getElementById('T-btn').textContent='Pause';tI=setInterval(()=>{tRm--;if(tRm<=0){tRm=0;clearInterval(tI);tR=false;document.getElementById('T-btn').textContent='Done!';}updTD();},1000);}}
+function rstT(){clearInterval(tI);tR=false;tRm=tTl;updTD();document.getElementById('T-btn').textContent='Start';}
+function updTD(){const m=Math.floor(tRm/60),s=tRm%60;document.getElementById('TL').textContent=m+':'+(s<10?'0':'')+s;document.getElementById('TR').style.strokeDashoffset=Math.round((1-(tTl>0?tRm/tTl:0))*289);}
+function nxtEx(){cX++;renEx();}
+function finWo(){
+  document.getElementById('D-dur').textContent=Math.round((Date.now()-tS)/60000)+'m';
+  document.getElementById('D-nx').textContent='Come back '+NEXT[cD-1]+'. Aim for 7,000+ steps on rest days.';
+  showS('S-done');nS++;updH();saveState();
+}
+function savePW(){const v=parseFloat(document.getElementById('PW').value);if(!isNaN(v)&&v>=40&&v<=200){addW(v);document.getElementById('PW').value='';updH();saveState();}}
+
+// ── PROGRESS ────────────────────────────────────────────────────────
+function logW(){const v=parseFloat(document.getElementById('WI').value);if(!isNaN(v)&&v>=40&&v<=200){addW(v);document.getElementById('WI').value='';renProg();saveState();}}
+function addW(v){wL.push({w:v,lb:new Date().toLocaleDateString('en-AU',{day:'numeric',month:'short'}),ts:Date.now()});}
+function renProg(){
+  if(wL.length===0){['Ps','Pc','Pl'].forEach(id=>document.getElementById(id).textContent='--');}
+  else{const f=wL[0].w,l=wL[wL.length-1].w,d=parseFloat((f-l).toFixed(1));document.getElementById('Ps').textContent=f.toFixed(1)+' kg';document.getElementById('Pc').textContent=l.toFixed(1)+' kg';document.getElementById('Pl').textContent=(d>0?'−':d<0?'+':'')+Math.abs(d)+' kg';}
+  const list=document.getElementById('WL');
+  if(wL.length===0){list.innerHTML='<p style="font-size:13px;color:var(--text2);">No entries yet.</p>';}
+  else{list.innerHTML=[...wL].reverse().map((e,i,arr)=>{const pr=arr[i+1],df=pr?parseFloat((e.w-pr.w).toFixed(1)):null;const ds=df===null?'':df>0?`<span style="font-size:12px;color:var(--danger-text);">+${df}</span>`:df<0?`<span style="font-size:12px;color:var(--success-text);">${df}</span>`:`<span style="font-size:12px;color:var(--text2);">±0</span>`;return `<div class="wr"><span style="color:var(--text2);">${e.lb}</span><span style="font-weight:600;">${e.w.toFixed(1)} kg &nbsp;${ds}</span></div>`;}).join('');}
+  const cw=document.getElementById('CW'),nd=document.getElementById('ND');
+  if(wL.length<2){cw.style.display='none';nd.style.display='block';}
+  else{
+    cw.style.display='block';nd.style.display='none';
+    document.getElementById('CR').textContent=wL[0].lb+' – '+wL[wL.length-1].lb;
+    const labs=wL.map(e=>e.lb),data=wL.map(e=>e.w),mn=Math.floor(Math.min(...data)-1),mx=Math.ceil(Math.max(...data)+1);
+    const isDark=window.matchMedia('(prefers-color-scheme:dark)').matches;
+    if(wCh)wCh.destroy();
+    wCh=new Chart(document.getElementById('WC'),{type:'line',data:{labels:labs,datasets:[{label:'Weight',data,borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.1)',pointBackgroundColor:'#378ADD',pointRadius:5,tension:0.3,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y.toFixed(1)+' kg'}}},scales:{y:{min:mn,max:mx,ticks:{callback:v=>v+' kg',font:{size:11},color:isDark?'#aeaeb2':'#6b6b6b'},grid:{color:isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)'}},x:{ticks:{font:{size:11},maxRotation:45,autoSkip:true,color:isDark?'#aeaeb2':'#6b6b6b'},grid:{display:false}}}}});
+  }
+}
+
+// ── PLAN ───────────────────────────────────────────────────────────
+function renPlan(){
+  const tb=document.getElementById('PL-tabs'),wk=gWk();
+  tb.innerHTML=PLAN.map((p,i)=>`<button class="wt${i===0?' on':''}" onclick="sPlan(${i},this)">${p.w}</button>`).join('');
+  sPlanBody(0,wk);
+}
+function sPlan(i,el){document.querySelectorAll('.wt').forEach(t=>t.classList.remove('on'));el.classList.add('on');sPlanBody(i,gWk());}
+function sPlanBody(i,wk){
+  const p=PLAN[i],s=i*2+1,e=i*2+2,cur=wk>=s&&wk<=e,past=wk>e;
+  const bc=past?'bs':cur?'bw':'bi',bl=past?'Completed':cur?'Current phase':'Upcoming';
+  document.getElementById('PL-body').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h4>${p.w} · ${p.ph}</h4><span class="badge ${bc}">${bl}</span></div><p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px;">${p.focus}</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px;"><div style="background:var(--bg2);border-radius:var(--radius);padding:8px 10px;"><div style="font-size:11px;color:var(--text2);margin-bottom:2px;">Sets</div><div style="font-size:16px;font-weight:700;">${p.sets}</div></div><div style="background:var(--bg2);border-radius:var(--radius);padding:8px 10px;"><div style="font-size:11px;color:var(--text2);margin-bottom:2px;">Reps</div><div style="font-size:16px;font-weight:700;">${p.reps}</div></div><div style="background:var(--bg2);border-radius:var(--radius);padding:8px 10px;"><div style="font-size:11px;color:var(--text2);margin-bottom:2px;">Rest</div><div style="font-size:14px;font-weight:700;">${p.rest}</div></div></div><div style="background:var(--bg2);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px;"><p style="font-size:12px;color:var(--text2);margin-bottom:3px;font-weight:600;">Cardio</p><p style="font-size:13px;">${p.cardio}</p></div><p style="font-size:13px;font-weight:600;margin-bottom:8px;">Exercises</p>${p.exs.map(ex=>`<div style="padding:10px 0;border-bottom:0.5px solid var(--border);"><p style="font-size:14px;font-weight:600;margin-bottom:3px;">${ex.n}</p><p style="font-size:13px;color:var(--text2);line-height:1.5;">${ex.d}</p></div>`).join('')}</div>`;
+}
+
+// ── NUTRITION CALC ─────────────────────────────────────────────────
+function uCalc(){
+  const w=+document.getElementById('NW').value,h=+document.getElementById('NH').value,a=+document.getElementById('NA').value,l=+document.getElementById('NL').value;
+  document.getElementById('OW').textContent=w;document.getElementById('OH').textContent=h;document.getElementById('OA').textContent=a;document.getElementById('OL').textContent=l.toFixed(2).replace(/\.?0+$/,'');
+  const bmr=Math.round(10*w+6.25*h-5*a+5),tdee=Math.round(bmr*1.375),def=Math.round(l*7700/7),tgt=Math.max(1200,tdee-def),pct=Math.round((def/tdee)*100);
+  document.getElementById('OT').textContent=tdee.toLocaleString();document.getElementById('OK').textContent=tgt.toLocaleString();document.getElementById('OD').textContent='−'+def.toLocaleString()+' kcal/day';document.getElementById('OP').textContent=pct+'%';document.getElementById('DB').style.width=Math.min(pct,40)+'%';document.getElementById('DB').style.background=pct>25?'#E24B4A':pct>18?'#EF9F27':'#378ADD';document.getElementById('OWN').style.display=(tdee-def)<1500?'block':'none';
+  const pk=Math.round(tgt*.3),ck=Math.round(tgt*.45),fk=tgt-pk-ck;
+  document.getElementById('NPr').textContent=Math.round(pk/4);document.getElementById('NPk').textContent=pk;document.getElementById('NCr').textContent=Math.round(ck/4);document.getElementById('NCk').textContent=ck;document.getElementById('NFr').textContent=Math.round(fk/9);document.getElementById('NFk').textContent=fk;
+  saveState();
+}
+
+// ── INIT ───────────────────────────────────────────────────────────
+loadState();
+updH();
+uCalc();
+renGlasses('H-glasses','H-wc',null,null);
+
+// Register service worker
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
